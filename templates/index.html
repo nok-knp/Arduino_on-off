@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="lo">
+<head>
+    <meta charset="utf-8">
+    <title>Smart LED Control</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600&display=swap');
+        :root { --bg: #f4f5f7; --card: #ffffff; --accent: #2563eb; }
+        body { font-family: 'Noto Sans Lao', sans-serif; background: var(--bg); display: grid; place-items: center; min-height: 100vh; margin: 0; }
+        .card { width: min(100%, 460px); background: var(--card); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); padding: 28px; position: relative; }
+        h1 { margin-top: 0; color: #1f2937; }
+        p { color: #4b5563; }
+        .input-group { display: flex; gap: 8px; margin-top: 20px; }
+        input { flex: 1; padding: 12px 16px; border: 1px solid #e5e7eb; border-radius: 999px; outline: none; font-family: 'Noto Sans Lao', sans-serif; }
+        input:focus { border-color: var(--accent); }
+        button { padding: 12px 20px; border: none; border-radius: 999px; background: var(--accent); color: white; cursor: pointer; font-weight: 600; font-family: 'Noto Sans Lao', sans-serif; }
+        button:hover { opacity: 0.9; }
+        .message { margin-top: 20px; padding: 15px; border-radius: 12px; background: #f8fafc; color: #374151; min-height: 50px; border: 1px solid #e5e7eb; white-space: pre-wrap; word-break: break-word; }
+        .nav-link { display: block; text-align: center; margin-top: 20px; color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 600; }
+        .nav-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Smart LED Control</h1>
+        <p>ພິມຄຳສັ່ງ ຫຼື ສົນທະນາກັບ AI</p>
+        <div class="input-group">
+            <input type="text" id="userInput" placeholder="ພິມຂໍ້ຄວາມ (ເຊັ່ນ: ເປີດໄຟໃຫ້ຂ້ອຍແດ່)...">
+            <button onclick="sendMessage()">ສົ່ງ</button>
+        </div>
+        <div class="message" id="messageBox">ລໍຖ້າຄຳສັ່ງ...</div>
+        <a href="/dashboard" class="nav-link">ລາຍງານປະຫວັດການເຮັດວຽກ (Dashboard)</a>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const msgBox = document.getElementById('messageBox');
+            const text = input.value.trim();
+            if(!text) return;
+
+            // รีเซັດ CSS ກ່ອງຂໍ້ຄວາມໃຫ້ເປັນຄ່າປົກກະຕື່ກ່ອນສົ່ງ
+            msgBox.style.color = '#374151';
+            msgBox.style.background = '#f8fafc';
+            msgBox.textContent = 'ກຳລັງປະມວນຜົນ...';
+            input.value = '';
+
+            try {
+                const res = await fetch('/api/control', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action: text})
+                });
+                
+                const data = await res.json();
+                
+                // ຖ້າ Server ສສົ່ງ Status Code Error ມາ (ເຊັ່ນ 500) ໃຫ້ໂຍນ Error ໄປທີ່ catch
+                if (!res.ok) {
+                    throw new Error(data.reply || 'Server Error');
+                }
+                
+                // ສະແດງຜົນປົກກະຕິເມື່ອສຳເລັດ
+                msgBox.textContent = data.reply;
+            } catch (error) {
+                // ຈັດການສະແດງຜົນເປັນສີແດງເມື່ອເກີດ Error
+                msgBox.style.color = '#991b1b';
+                msgBox.style.background = '#fee2e2';
+                msgBox.textContent = 'ເກີດຂໍ້ຜິດພາດ: ' + error.message;
+            }
+        }
+
+        document.getElementById('userInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
